@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="storedProcFlow" doc:id="229d94d9-b2e3-43fa-884d-847473f63ce3" >
+		<http:listener doc:name="Listener" doc:id="79d06f52-be93-48c5-b86c-330c802b1b78" config-ref="HTTP_Listener_config" path="/storedProd"/>
+		<snowflake:stored-procedure doc:name="Stored procedure" doc:id="54236db0-8d49-4c97-8b89-acdec32b4873" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[{call [schema].[tableName]('payload.date', null, payload.externalIds)}]]></snowflake:sql>
+		</snowflake:stored-procedure>
+	</flow>
+</mule>

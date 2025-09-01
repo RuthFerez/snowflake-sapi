@@ -1,0 +1,17 @@
+http:
+  listener:
+    protocol: "http"
+    port: "8081"
+    basePath: "/api" 
+    path: "/snowflake"
+    requestTimeout: "30000"
+    listenerTimeout: "30000"
+snowflake:
+  accountName:  "ika7877.use-east-1"  
+  warehouse: "LLS_UTILITIES_QA"
+  database: "LLS_UTILITIES_QA"
+  schema: "ERROR_LOGGING"
+  user: "ERROR_LOGGER_QA"
+  key: "${mule.home}/apps/${app.name}/security/QA.p8"
+  password: "![jdhfh465ndfbd]"
+  role: "UTILITIES_QA_ETL" 

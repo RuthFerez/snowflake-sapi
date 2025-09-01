@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="snowflakeFlow" doc:id="7e4c94a9-ae24-482d-8855-87c9af1b97aa" >
+		<http:listener doc:name="Listener" doc:id="c1a5f94f-7f73-411c-b753-cd7f8d000142" path="/snowflake" config-ref="HTTP_Listener_config"/>
+		<snowflake:select doc:name="error_logs" doc:id="e28535c9-19d7-47b8-93d2-d1449f87b3aa" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[select * from error_logs_operation]]></snowflake:sql>
+		</snowflake:select>
+		<ee:transform doc:name="setRequest" doc:id="a2c5fb5a-897f-4c51-a9cf-cc1add86bb7f" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="processed" ><![CDATA[%dw 2.0
+output application/java
+---
+payload filter ($.processed== "1") map(item, index)->
+{
+	"ExternalId": "'" ++ item.External_Id ++ "'",
+	"retries": item.retries,
+	"processed": item.processed
+}]]></ee:set-variable>
+				<ee:set-variable variableName="errored" ><![CDATA[%dw 2.0
+output application/java
+---
+(payload filter ($.processed== "0") map(item, index)->
+{
+	"ExternalId": "'" ++ item.External_Id ++ "'",
+	"retries": item.retries,
+	"processed": item.processed
+}) joinBy ","]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<choice doc:name="Choice" doc:id="695e9724-4370-4c75-af2c-0174789d3b9f">
+			<when expression="#[!isEmpty(vars.processed)]">
+				<snowflake:bulk-update doc:name="Bulk update" doc:id="db8b8968-d023-43a9-9d45-b69889736f15" config-ref="Snowflake_Config" >
+					<snowflake:sql ><![CDATA[update error_logs set processed= "1" where external_id in(vars.processed)]]></snowflake:sql>
+				</snowflake:bulk-update>
+			</when>
+			<otherwise>
+				<snowflake:select doc:name="Select" doc:id="4bc0cca0-922f-4cb5-b5e5-c6520314d048" config-ref="Snowflake_Config" >
+					<snowflake:sql ><![CDATA[select * from error_Logs where external_id in (vars.errored)]]></snowflake:sql>
+				</snowflake:select>
+				<ee:transform doc:name="Transform Message" doc:id="6f6b4779-fc4b-4062-9cd1-009b55c8f5e6">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload map (item, index)->
+{
+	"externalId": item.external_id,
+	"retries": (item.retries) + 1 default 0
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<snowflake:bulk-insert doc:name="Bulk insert" doc:id="0d56bf59-be12-4fd5-85bf-cdec503dccfe" config-ref="Snowflake_Config" >
+					<snowflake:sql ><![CDATA[update error_logs set retries= :retries where external_id = :externalId]]></snowflake:sql>
+				</snowflake:bulk-insert>
+			</otherwise>
+		</choice>
+	</flow>
+</mule>

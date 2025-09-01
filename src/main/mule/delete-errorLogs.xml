@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd">
+	<flow name="delete-errorLogs" doc:id="031872d1-0b92-4636-b6e9-969959afef2f" >
+		<http:listener doc:name="Listener" doc:id="485498ed-6312-4c40-95f5-6fa3334c422c" config-ref="HTTP_Listener_config" path="/delete"/>
+		<logger level="INFO" doc:name="Delete Error Logs Flow Started" doc:id="9fd68def-3b06-466a-bbb5-f35aed746dd2" message="Delete Error Logs Flow Started"/>
+		<snowflake:delete doc:name="Delete" doc:id="f753c60d-5931-456c-8a6b-58a215ea060d" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[delete from error_logs where data_Created < GETDATE()- 30 and processed = 0 or processed is NULL]]></snowflake:sql>
+		</snowflake:delete>
+		<logger level="INFO" doc:name="Delete Error Logs Flow Ended" doc:id="65b95189-f471-404b-b301-fbabf8a7d28a" message="Delete Error Logs Flow Ended"/>
+	</flow>
+</mule>
